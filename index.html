@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our house · Canyelles</title><meta name="robots" content="noindex,nofollow">
+<style>body{margin:0;font-family:Inter,Helvetica,Arial,sans-serif;background:#FBF8F3;color:#2E2A26;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.box{background:#fff;border:1px solid #E6DFD4;border-radius:10px;padding:28px 30px;width:min(360px,90vw)}
+h1{font-size:20px;margin:0 0 6px}p{font-size:13px;color:#7A7067;margin:0 0 16px}
+input[type=password]{width:100%;box-sizing:border-box;padding:10px;border:1px solid #D9CFC1;border-radius:6px;font-size:15px}
+button{margin-top:12px;width:100%;padding:10px;border:0;border-radius:6px;background:#8A5A3B;color:#fff;font-size:15px;cursor:pointer}
+label{display:block;font-size:12px;color:#7A7067;margin-top:10px}#msg{font-size:13px;color:#B05A3A;margin-top:10px;min-height:16px}</style></head>
+<body><form class="box" id="f"><h1>Our house · Canyelles</h1><p>Family page. Enter the password.</p>
+<input type="password" id="pw" autocomplete="current-password" autofocus>
+<label><input type="checkbox" id="rem"> Remember on this device</label>
+<button type="submit">Open</button><div id="msg"></div></form>
+<script>
+const M={"salt": "25dcf77285d12cdf6649712791b559d9", "iv": "05fb098b4a9d8b437c2744f7", "it": 600000, "parts": ["part0.bin", "part1.bin", "part2.bin"]};
+const hex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+async function open_(pw,quiet){
+  const msg=document.getElementById('msg'); if(!quiet) msg.textContent='Opening…';
+  try{
+    const bufs=await Promise.all(M.parts.map(p=>fetch(p+'?v='+M.iv.slice(0,8)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})));
+    const len=bufs.reduce((s,b)=>s+b.byteLength,0), ct=new Uint8Array(len); let o=0; for(const b of bufs){ct.set(new Uint8Array(b),o);o+=b.byteLength;}
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:hex(M.salt),iterations:M.it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:hex(M.iv)},key,ct);
+    const html=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    if(document.getElementById('rem')&&document.getElementById('rem').checked){try{localStorage.setItem('ch_pw',pw)}catch(e){}}
+    document.open();document.write(html);document.close();
+  }catch(e){ if(quiet){try{localStorage.removeItem('ch_pw')}catch(_){}} msg.textContent='Wrong password, or the page could not load.'; }
+}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();open_(document.getElementById('pw').value)};
+try{const s=localStorage.getItem('ch_pw'); if(s) open_(s,true);}catch(e){}
+</script></body></html>

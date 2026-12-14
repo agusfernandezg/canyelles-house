@@ -12,7 +12,7 @@ label{display:block;font-size:12px;color:#7A7067;margin-top:10px}#msg{font-size:
 <label><input type="checkbox" id="rem"> Remember on this device</label>
 <button type="submit">Open</button><div id="msg"></div></form>
 <script>
-const M={"salt": "6b6e2c4db0c0bef18dc2c8f97d3fb3b7", "iv": "5c79aed58a6799da54cafe7d", "it": 600000, "parts": ["part0.bin", "part1.bin", "part2.bin"]};
+const M={"salt": "2853feae42b593b8e32645193d5bc09e", "iv": "377d004f2463cca89c1ce09a", "it": 600000, "parts": ["part0.bin", "part1.bin", "part2.bin"]};
 const hex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
 async function open_(pw,quiet){
   const msg=document.getElementById('msg'); if(!quiet) msg.textContent='Opening…';
